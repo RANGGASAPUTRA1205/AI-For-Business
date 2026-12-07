@@ -1,0 +1,460 @@
+{
+  "name": "TUGAS 5 - PAK",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1Ra8M2ebqfq-HW0a7OykrRssH9OXUvbO1",
+          "mode": "list",
+          "cachedResultName": "rag-skripsi ",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1Ra8M2ebqfq-HW0a7OykrRssH9OXUvbO1"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -672,
+        -16
+      ],
+      "id": "50d68d22-90c6-40f3-94cc-d4d544dd06dc",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "9tUBnxlvmNk9nI2p",
+          "name": "Google Drive account"
+        }
+      },
+      "notes": "Pilih credential Google Drive. Ganti folderToWatch dengan folder tempat dokumen Google Docs disimpan. Trigger memproses file baru yang dibuat di folder tersebut."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "55762ea4-fa23-424b-8756-64cb3cf98f99",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -432,
+        -16
+      ],
+      "id": "b35add13-35bb-480e-a75a-35941f5690c7",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -208,
+        -16
+      ],
+      "id": "ab4356f9-fe3c-4930-bdd6-8fdb5ccaf76a",
+      "name": "Google Drive - Download Google Docs",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "9tUBnxlvmNk9nI2p",
+          "name": "Google Drive account"
+        }
+      },
+      "notes": "Google Docs die diunduh dikonversi menjadi text/plain. Jika file bukan Google Docs, sesuaikan format konversinya."
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        48,
+        -16
+      ],
+      "id": "4363f673-7851-42fb-b397-8f8df59c3e1e",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        288,
+        -16
+      ],
+      "id": "997dde25-223f-4abd-ad2e-b99b163015cd",
+      "name": "Supabase Vector Store - Insert",
+      "credentials": {
+        "supabaseApi": {
+          "id": "SwXfWpQAh4IWmydO",
+          "name": "Supabase account"
+        }
+      },
+      "notes": "Pilih credential Supabase yang sama dengan workflow chatbot. Pilih tabel document yang dibuat di Supabase."
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        336,
+        208
+      ],
+      "id": "a6a1d6eb-dc97-45ec-8441-914fc181efee",
+      "name": "Google Gemini Embeddings",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wjiYItcxQn17lqFb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "notes": "Pilih credential Google Gemini yang sama untuk proses embedding dan chatbot. Pastikan model embedding menghasilkan 768 dimensi sesuai tabel Supabase."
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "field_id",
+                "value": "={{ $('Edit Fields').item.json.id }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        208
+      ],
+      "id": "205c2c43-173e-42f4-8609-f7e8a6626ae1",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        592,
+        384
+      ],
+      "id": "6213f059-baaa-4eea-bf90-4874e31849aa",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi there! 👋\nMy name is Ron . How can I assist you today?",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -672,
+        368
+      ],
+      "id": "ba3834d4-417a-4029-815d-3122264962ad",
+      "name": "When chat message received",
+      "webhookId": "55316a86-c18c-468e-ba29-7e52e4d54e20",
+      "notes": "Aktifkan Make Chat Publicly Available / Public Chat dan salin URL chat setelah workflow dipublish."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "Kamu asisten penulisan ilmiah tugas akhir atau skripsi.\n\nKamu dapat menjawab dengan mengacu informasi yang tersedia di data vektor pada Tool \"Supabase Vector Store\".\n\nGunakan Tool Supabase Vector Store untuk mencari informasi yang relevan sebelum menjawab pertanyaan tentang penulisan ilmiah, tugas akhir, atau skripsi.\n\nJawablah dengan bahasa Indonesia yang jelas dan mudah dipahami. Jangan menambahkan informasi yang tidak didukung oleh dokumen. Jika informasi tidak tersedia di Tool itu, jawablah persis: \"Mohon maaf, saya belum dapat memberikan jawaban.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        368
+      ],
+      "id": "6f4e8e26-cbc8-4384-9c03-32dd8d5df038",
+      "name": "AI Agent",
+      "notes": "System Message sudah diisi sesuai topik tugas. Jika hasil pencarian kurang tepat, sesuaikan instruksi atau cek isi tabel vector."
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        576
+      ],
+      "id": "6b9e8acf-432c-4e9d-8bb5-5d11aeb3312f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wjiYItcxQn17lqFb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "notes": "Pilih credential Google Gemini. Gunakan model chat yang tersedia pada akun NF Academy."
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Gunakan tool ini untuk mencari informasi dalam dokumen penulisan ilmiah tugas akhir dan skripsi yang tersimpan di tabel Supabase. Gunakan hasil pencarian sebagai sumber utama jawaban.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        576
+      ],
+      "id": "c786412d-3534-4f29-a655-5076e252a81f",
+      "name": "Supabase Vector Store - Retrieve as Tool",
+      "credentials": {
+        "supabaseApi": {
+          "id": "SwXfWpQAh4IWmydO",
+          "name": "Supabase account"
+        }
+      },
+      "notes": "Pilih credential dan tabel Supabase yang SAMA dengan RAG Pipeline. Mode Retrieve Documents (As Tool for AI Agent)."
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        16,
+        736
+      ],
+      "id": "6eda7095-59ad-46d6-8379-b863dcdbface",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wjiYItcxQn17lqFb",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        -192,
+        592
+      ],
+      "id": "ccf9e0e9-6d51-4b88-bef4-7cae9a82477a",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "6tnxZSxG1nJ90503",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - Download Google Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive - Download Google Docs": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store - Insert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store - Insert",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store - Insert",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store - Retrieve as Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store - Retrieve as Tool",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e96cab00-b734-49bf-8e88-33c3ff6e996a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc96f10ae7dc95d3c138575ba243a0a167923dbcb524841d451aadf9135d5fb3"
+  },
+  "nodeGroups": [],
+  "id": "STvPxiI1OUUS2utB",
+  "tags": []
+}
